@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Focus — Todo & Habit Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0f0f0f;
+  --bg2:#161616;
+  --bg3:#1e1e1e;
+  --bg4:#252525;
+  --line:#2e2e2e;
+  --line2:#3a3a3a;
+  --text:#f0ede8;
+  --text2:#9a9590;
+  --text3:#5a5650;
+  --accent:#e8c547;
+  --accent2:#c9a82e;
+  --green:#5ec47a;
+  --red:#e85c5c;
+  --blue:#5ca8e8;
+  --purple:#a07ee8;
+  --r:12px;
+  --r-sm:8px;
+}
+
+html{height:100%}
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  padding:2rem 1.5rem;
+}
+
+/* Layout */
+.container{max-width:900px;margin:0 auto}
+
+/* Header */
+.header{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  margin-bottom:2.5rem;
+  gap:1rem;
+}
+.header-left h1{
+  font-family:'Instrument Serif',serif;
+  font-size:42px;
+  font-weight:400;
+  color:var(--text);
+  line-height:1;
+  margin-bottom:4px;
+}
+.header-left h1 em{color:var(--accent);font-style:italic}
+.date-str{
+  font-size:13px;
+  color:var(--text3);
+  font-family:'DM Mono',monospace;
+  letter-spacing:0.05em;
+}
+
+/* Stats row */
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-bottom:2rem;
+}
+.stat-card{
+  background:var(--bg2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:1rem 1.25rem;
+  position:relative;
+  overflow:hidden;
+}
+.stat-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--accent);
+  opacity:0.6;
+}
+.stat-card.green::before{background:var(--green)}
+.stat-card.blue::before{background:var(--blue)}
+.stat-num{
+  font-size:32px;
+  font-weight:700;
+  color:var(--text);
+  line-height:1;
+  margin-bottom:4px;
+  font-family:'DM Mono',monospace;
+}
+.stat-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em}
+
+/* Tabs */
+.tabs{
+  display:flex;
+  gap:4px;
+  background:var(--bg2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:4px;
+  margin-bottom:1.5rem;
+  width:fit-content;
+}
+.tab{
+  padding:8px 20px;
+  border-radius:var(--r-sm);
+  font-size:13px;
+  font-weight:600;
+  font-family:'Syne',sans-serif;
+  cursor:pointer;
+  border:none;
+  background:transparent;
+  color:var(--text2);
+  transition:all 0.15s;
+  letter-spacing:0.03em;
+}
+.tab.active{background:var(--bg4);color:var(--text);border:1px solid var(--line2)}
+.tab:hover:not(.active){color:var(--text)}
+
+/* Two column layout */
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* Panel */
+.panel{
+  background:var(--bg2);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  overflow:hidden;
+}
+.panel-full{grid-column:1/-1}
+
+.panel-header{
+  padding:1rem 1.25rem;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.panel-title{
+  font-size:13px;
+  font-weight:600;
+  color:var(--text2);
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+}
+
+/* Add input */
+.add-row{
+  display:flex;
+  gap:8px;
+  padding:12px;
+  border-bottom:1px solid var(--line);
+  background:var(--bg3);
+}
+.add-input{
+  flex:1;
+  background:var(--bg4);
+  border:1px solid var(--line2);
+  border-radius:var(--r-sm);
+  padding:9px 12px;
+  font-family:'Syne',sans-serif;
+  font-size:13px;
+  color:var(--text);
+  outline:none;
+  transition:border-color 0.15s;
+}
+.add-input::placeholder{color:var(--text3)}
+.add-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,197,71,0.08)}
+
+.add-btn{
+  width:36px;height:36px;
+  border-radius:var(--r-sm);
+  border:none;
+  background:var(--accent);
+  color:#000;
+  font-size:20px;
+  font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;
+  flex-shrink:0;
+}
+.add-btn:hover{background:var(--accent2);transform:scale(1.05)}
+.add-btn:active{transform:scale(0.96)}
+
+/* Category select */
+.cat-select{
+  background:var(--bg4);
+  border:1px solid var(--line2);
+  border-radius:var(--r-sm);
+  padding:9px 10px;
+  font-family:'Syne',sans-serif;
+  font-size:12px;
+  color:var(--text2);
+  outline:none;
+  cursor:pointer;
+}
+
+/* Todo list */
+.list{max-height:320px;overflow-y:auto}
+.list::-webkit-scrollbar{width:3px}
+.list::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+
+.todo-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 14px;
+  border-bottom:1px solid var(--line);
+  transition:background 0.1s;
+  animation:slideIn 0.2s ease forwards;
+}
+@keyframes slideIn{
+  from{opacity:0;transform:translateX(-8px)}
+  to{opacity:1;transform:translateX(0)}
+}
+.todo-item:last-child{border-bottom:none}
+.todo-item:hover{background:var(--bg3)}
+
+.todo-check{
+  width:20px;height:20px;
+  border-radius:6px;
+  border:1.5px solid var(--line2);
+  background:transparent;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  transition:all 0.15s;
+}
+.todo-check:hover{border-color:var(--accent)}
+.todo-check.done{background:var(--green);border-color:var(--green)}
+.todo-check.done::after{content:'✓';font-size:11px;color:#000;font-weight:700}
+
+.todo-text{
+  flex:1;
+  font-size:13.5px;
+  color:var(--text);
+  line-height:1.4;
+  transition:all 0.15s;
+}
+.todo-text.done{
+  color:var(--text3);
+  text-decoration:line-through;
+}
+
+.cat-badge{
+  font-size:10px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:20px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  flex-shrink:0;
+}
+.cat-work{background:rgba(92,168,232,0.15);color:var(--blue)}
+.cat-personal{background:rgba(160,126,232,0.15);color:var(--purple)}
+.cat-health{background:rgba(94,196,122,0.15);color:var(--green)}
+.cat-other{background:rgba(154,149,144,0.15);color:var(--text2)}
+
+.del-btn{
+  width:24px;height:24px;
+  border-radius:6px;
+  border:none;
+  background:transparent;
+  color:var(--text3);
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  transition:all 0.15s;
+  flex-shrink:0;
+  opacity:0;
+}
+.todo-item:hover .del-btn{opacity:1}
+.del-btn:hover{background:rgba(232,92,92,0.15);color:var(--red)}
+
+/* Empty state */
+.empty{
+  padding:2rem;
+  text-align:center;
+  color:var(--text3);
+  font-size:13px;
+  font-style:italic;
+}
+
+/* HABITS SECTION */
+.habit-grid{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:400px;overflow-y:auto}
+.habit-grid::-webkit-scrollbar{width:3px}
+.habit-grid::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+
+.habit-row{
+  background:var(--bg3);
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  padding:12px 14px;
+  animation:slideIn 0.2s ease forwards;
+}
+.habit-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.habit-emoji{font-size:18px;flex-shrink:0}
+.habit-name{flex:1;font-size:14px;font-weight:600;color:var(--text)}
+.streak-badge{
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  color:var(--accent);
+  background:rgba(232,197,71,0.1);
+  border:1px solid rgba(232,197,71,0.2);
+  border-radius:20px;
+  padding:2px 10px;
+  flex-shrink:0;
+}
+.habit-del{
+  background:transparent;border:none;cursor:pointer;
+  color:var(--text3);font-size:14px;
+  opacity:0;transition:opacity 0.15s;
+  padding:2px 4px;border-radius:4px;
+}
+.habit-row:hover .habit-del{opacity:1}
+.habit-del:hover{color:var(--red)}
+
+/* 7-day dots */
+.week-dots{display:flex;gap:6px;align-items:center}
+.day-dot{
+  width:28px;height:28px;
+  border-radius:8px;
+  border:1.5px solid var(--line2);
+  background:transparent;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  gap:1px;
+  transition:all 0.15s;
+}
+.day-dot:hover{border-color:var(--accent);background:rgba(232,197,71,0.08)}
+.day-dot.checked{background:var(--green);border-color:var(--green)}
+.day-dot.checked .dot-check{display:flex}
+.day-dot.checked .dot-letter{display:none}
+.dot-letter{font-size:9px;color:var(--text3);font-weight:600;text-transform:uppercase;font-family:'DM Mono',monospace}
+.dot-check{font-size:11px;color:#000;font-weight:700;display:none}
+.day-dot.today-dot{border-color:var(--accent);border-style:dashed}
+
+/* Progress ring on stats */
+.progress-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ring-label{
+  position:absolute;
+  font-size:11px;
+  font-weight:600;
+  font-family:'DM Mono',monospace;
+  color:var(--text);
+}
+
+/* Habit add row */
+.habit-add-row{
+  display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--line);background:var(--bg3);align-items:center;flex-wrap:wrap;
+}
+.emoji-input{
+  width:52px;
+  background:var(--bg4);border:1px solid var(--line2);border-radius:var(--r-sm);
+  padding:9px 8px;font-size:16px;text-align:center;
+  outline:none;color:var(--text);
+}
+.emoji-input:focus{border-color:var(--accent)}
+
+/* Filter pills */
+.filter-row{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.filter-pill{
+  font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px;
+  border:1px solid var(--line2);background:transparent;color:var(--text3);
+  cursor:pointer;transition:all 0.15s;font-family:'Syne',sans-serif;
+  text-transform:uppercase;letter-spacing:0.06em;
+}
+.filter-pill.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.filter-pill:hover:not(.active){color:var(--text);border-color:var(--line2)}
+
+/* Priority dot */
+.priority-btn{
+  width:20px;height:20px;border-radius:50%;border:none;cursor:pointer;
+  flex-shrink:0;transition:transform 0.15s;
+}
+.priority-btn:hover{transform:scale(1.2)}
+.p-low{background:var(--text3)}
+.p-med{background:var(--accent)}
+.p-high{background:var(--red)}
+
+/* Section view toggle */
+.view-toggle{display:flex;gap:4px}
+.view-btn{
+  width:28px;height:28px;border-radius:6px;border:1px solid var(--line2);
+  background:transparent;color:var(--text3);cursor:pointer;font-size:12px;
+  display:flex;align-items:center;justify-content:center;transition:all 0.15s;
+}
+.view-btn.active{background:var(--bg4);color:var(--text)}
+
+@media(max-width:600px){
+  .columns{grid-template-columns:1fr}
+  .panel-full{grid-column:1}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .stat-num{font-size:24px}
+  .header-left h1{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>focus<em>.</em></h1>
+      <div class="date-str" id="dateStr"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:4px">All data saved locally</div>
+      <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace" id="saveStatus">✓ synced</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-label">Tasks today</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-num" id="statDone">0</div>
+      <div class="stat-label">Completed</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-num" id="statStreak">0</div>
+      <div class="stat-label">Best streak 🔥</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('todos')">Todos</button>
+    <button class="tab" onclick="switchTab('habits')">Habits</button>
+  </div>
+
+  <!-- TODOS TAB -->
+  <div id="tabTodos">
+    <div class="columns">
+      <div class="panel panel-full">
+        <div class="panel-header">
+          <span class="panel-title">Tasks</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:12px;color:var(--text3)" id="todoCount"></span>
+            <button onclick="clearDone()" style="font-size:11px;background:transparent;border:1px solid var(--line2);color:var(--text3);padding:4px 10px;border-radius:6px;cursor:pointer;font-family:'Syne',sans-serif" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'">Clear done</button>
+          </div>
+        </div>
+
+        <!-- Add row -->
+        <div class="add-row">
+          <input class="add-input" id="todoInput" placeholder="Add a new task…" onkeydown="if(event.key==='Enter')addTodo()"/>
+          <select class="cat-select" id="catSelect">
+            <option value="work">Work</option>
+            <option value="personal">Personal</option>
+            <option value="health">Health</option>
+            <option value="other">Other</option>
+          </select>
+          <button id="priorityBtn" class="priority-btn p-med" onclick="cyclePriority()" title="Priority"></button>
+          <button class="add-btn" onclick="addTodo()">+</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-row">
+          <button class="filter-pill active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-pill" onclick="setFilter('active',this)">Active</button>
+          <button class="filter-pill" onclick="setFilter('done',this)">Done</button>
+          <button class="filter-pill" onclick="setFilter('work',this)">Work</button>
+          <button class="filter-pill" onclick="setFilter('personal',this)">Personal</button>
+          <button class="filter-pill" onclick="setFilter('health',this)">Health</button>
+        </div>
+
+        <div class="list" id="todoList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HABITS TAB -->
+  <div id="tabHabits" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Daily Habits</span>
+        <span style="font-size:12px;color:var(--text3)" id="habitProgress"></span>
+      </div>
+      <div class="habit-add-row">
+        <input class="emoji-input" id="habitEmoji" placeholder="🎯" maxlength="2"/>
+        <input class="add-input" id="habitInput" placeholder="New habit (e.g. Read 20 mins)…" onkeydown="if(event.key==='Enter')addHabit()" style="flex:1"/>
+        <button class="add-btn" onclick="addHabit()">+</button>
+      </div>
+      <div class="habit-grid" id="habitGrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let todos = JSON.parse(localStorage.getItem('focus_todos') || '[]');
+let habits = JSON.parse(localStorage.getItem('focus_habits') || '[]');
+let habitLogs = JSON.parse(localStorage.getItem('focus_habitlogs') || '{}');
+let filter = 'all';
+let priority = 'med';
+const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+// ─── Helpers ─────────────────────────────────────────────
+function save() {
+  localStorage.setItem('focus_todos', JSON.stringify(todos));
+  localStorage.setItem('focus_habits', JSON.stringify(habits));
+  localStorage.setItem('focus_habitlogs', JSON.stringify(habitLogs));
+  const s = document.getElementById('saveStatus');
+  s.textContent = '✓ synced';
+  s.style.color = 'var(--green)';
+  setTimeout(()=>{ s.style.color='var(--text3)'; }, 1500);
+}
+
+function dateKey(offset=0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0,10);
+}
+
+function getLast7Days() {
+  return Array.from({length:7},(_,i)=>dateKey(-(6-i)));
+}
+
+// ─── Date display ─────────────────────────────────────────
+(function(){
+  const d = new Date();
+  const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('dateStr').textContent =
+    `${days[d.getDay()]} · ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+})();
+
+// ─── TODOS ────────────────────────────────────────────────
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  todos.unshift({
+    id: Date.now(),
+    text,
+    done: false,
+    cat: document.getElementById('catSelect').value,
+    priority,
+    date: dateKey()
+  });
+  input.value = '';
+  save();
+  renderTodos();
+  updateStats();
+}
+
+function toggleTodo(id) {
+  const t = todos.find(t=>t.id===id);
+  if (t) { t.done = !t.done; save(); renderTodos(); updateStats(); }
+}
+
+function deleteTodo(id) {
+  todos = todos.filter(t=>t.id!==id);
+  save(); renderTodos(); updateStats();
+}
+
+function clearDone() {
+  todos = todos.filter(t=>!t.done);
+  save(); renderTodos(); updateStats();
+}
+
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderTodos();
+}
+
+let priorityOrder = ['low','med','high'];
+function cyclePriority() {
+  const idx = priorityOrder.indexOf(priority);
+  priority = priorityOrder[(idx+1)%3];
+  const btn = document.getElementById('priorityBtn');
+  btn.className = `priority-btn p-${priority}`;
+  btn.title = `Priority: ${priority}`;
+}
+
+function renderTodos() {
+  const list = document.getElementById('todoList');
+  let filtered = todos.filter(t => {
+    if (filter==='all') return true;
+    if (filter==='active') return !t.done;
+    if (filter==='done') return t.done;
+    return t.cat === filter;
+  });
+
+  document.getElementById('todoCount').textContent =
+    `${todos.filter(t=>!t.done).length} remaining`;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">Nothing here — add a task above ✦</div>';
+    return;
+  }
+
+  // Sort: undone first, then by priority
+  const pVal = {high:3,med:2,low:1};
+  filtered.sort((a,b)=>{
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return (pVal[b.priority]||1) - (pVal[a.priority]||1);
+  });
+
+  list.innerHTML = filtered.map(t=>`
+    <div class="todo-item">
+      <div class="todo-check ${t.done?'done':''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-text ${t.done?'done':''}">${escHtml(t.text)}</div>
+      <span class="cat-badge cat-${t.cat}">${t.cat}</span>
+      <div class="priority-btn p-${t.priority||'med'}" style="cursor:default;width:14px;height:14px" title="Priority: ${t.priority||'med'}"></div>
+      <button class="del-btn" onclick="deleteTodo(${t.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+// ─── HABITS ──────────────────────────────────────────────
+function addHabit() {
+  const input = document.getElementById('habitInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const emoji = document.getElementById('habitEmoji').value.trim() || '✦';
+  habits.push({ id: Date.now(), name: text, emoji, created: dateKey() });
+  input.value = '';
+  document.getElementById('habitEmoji').value = '';
+  save(); renderHabits();
+}
+
+function deleteHabit(id) {
+  habits = habits.filter(h=>h.id!==id);
+  save(); renderHabits(); updateStats();
+}
+
+function toggleHabit(habitId, dateStr) {
+  const key = `${habitId}_${dateStr}`;
+  habitLogs[key] = !habitLogs[key];
+  save(); renderHabits(); updateStats();
+}
+
+function getStreak(habitId) {
+  let streak = 0;
+  let d = new Date();
+  while(true) {
+    const k = `${habitId}_${d.toISOString().slice(0,10)}`;
+    if (habitLogs[k]) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function renderHabits() {
+  const grid = document.getElementById('habitGrid');
+  const last7 = getLast7Days();
+  const today = dateKey();
+
+  if (!habits.length) {
+    grid.innerHTML = '<div class="empty">Add your first habit above ✦</div>';
+    document.getElementById('habitProgress').textContent='';
+    return;
+  }
+
+  const doneToday = habits.filter(h=>habitLogs[`${h.id}_${today}`]).length;
+  document.getElementById('habitProgress').textContent =
+    `${doneToday}/${habits.length} today`;
+
+  grid.innerHTML = habits.map(h=>{
+    const streak = getStreak(h.id);
+    const dotsHtml = last7.map(day=>{
+      const checked = habitLogs[`${h.id}_${day}`];
+      const isToday = day===today;
+      const dt = new Date(day+'T12:00:00');
+      const dayLetter = DAYS[dt.getDay()];
+      return `<div class="day-dot ${checked?'checked':''} ${isToday?'today-dot':''}"
+        onclick="toggleHabit(${h.id},'${day}')" title="${day}">
+        <span class="dot-letter">${dayLetter}</span>
+        <span class="dot-check">✓</span>
+      </div>`;
+    }).join('');
+
+    return `<div class="habit-row">
+      <div class="habit-top">
+        <span class="habit-emoji">${h.emoji}</span>
+        <span class="habit-name">${escHtml(h.name)}</span>
+        ${streak>0?`<span class="streak-badge">🔥 ${streak}d</span>`:''}
+        <button class="habit-del" onclick="deleteHabit(${h.id})">✕</button>
+      </div>
+      <div class="week-dots">${dotsHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Stats ────────────────────────────────────────────────
+function updateStats() {
+  const today = dateKey();
+  const todayTodos = todos.filter(t=>t.date===today);
+  document.getElementById('statTotal').textContent = todayTodos.length;
+  document.getElementById('statDone').textContent = todayTodos.filter(t=>t.done).length;
+
+  // Best habit streak
+  let best = 0;
+  habits.forEach(h=>{ const s=getStreak(h.id); if(s>best) best=s; });
+  document.getElementById('statStreak').textContent = best;
+}
+
+// ─── Tabs ─────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tabTodos').style.display = tab==='todos'?'':'none';
+  document.getElementById('tabHabits').style.display = tab==='habits'?'':'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', (i===0&&tab==='todos')||(i===1&&tab==='habits'));
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Init ─────────────────────────────────────────────────
+renderTodos();
+renderHabits();
+updateStats();
+</script>
+</body>
+</html>
